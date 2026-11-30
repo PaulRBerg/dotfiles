@@ -1,0 +1,43 @@
+releaseAge:
+  days: 7
+  # Exempt our published packages, the TypeScript toolchain, the Effect ecosystem used
+  # in sablier/new-ui, the Ultracite presets tracked by @prb/devkit, and MCP servers
+  # and other tooling we run at @latest or may need to update immediately.
+  # Use exact names because Bun does not support globs (oven-sh/bun#28967).
+  jsExcludes:
+    - "@effect-atom/atom"
+    - "@effect-atom/atom-react"
+    - "@effect/cli"
+    - "@effect/experimental"
+    - "@effect/opentelemetry"
+    - "@effect/platform"
+    - "@effect/platform-browser"
+    - "@effect/platform-bun"
+    - "@effect/platform-node"
+    - "@effect/platform-node-shared"
+    - "@effect/rpc"
+    - "@effect/vitest"
+    - "@envio-dev/envio-cloud-darwin-arm64"
+    - "@envio-dev/envio-cloud-darwin-x64"
+    - "@envio-dev/envio-cloud-linux-arm64"
+    - "@envio-dev/envio-cloud-linux-x64"
+    - "@envio-dev/envio-cloud-win32-x64"
+    - "@prb/crypto-registry"
+    - "@prb/devkit"
+    - "@prb/effect-evm"
+    - "@prb/effect-evm-safe"
+    - "@prb/effect-next"
+    - "@prb/effect-solana"
+    - "@prb/effect-xstate"
+    - "@prb/math"
+    - "@sablier/indexers"
+    - "@sablier/price-data"
+    - "@types/node"
+    - "@typescript/native-preview"
+    - "chrome-devtools-mcp"
+    - "effect"
+    - "envio-cloud"
+    - "react-grab"
+    - "sablier"
+    - "typescript"
+    - "ultracite"

@@ -1,0 +1,10 @@
+# Bun reads $XDG_CONFIG_HOME/.bunfig.toml when XDG_CONFIG_HOME is set.
+# ~/.bunfig.toml links here for processes without XDG_CONFIG_HOME.
+
+[install]
+  minimumReleaseAge = {{ mul .releaseAge.days 86400 }}
+  minimumReleaseAgeExcludes = [
+    {{- range .releaseAge.jsExcludes }}
+    {{ . | quote }},
+    {{- end }}
+  ]
