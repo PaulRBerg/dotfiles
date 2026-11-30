@@ -10,90 +10,68 @@ description:
   anything ambiguous, then commits.
 ---
 
-# chezmoi-capture-install
+# Capture Installer Changes
 
-Run a CLI installer. Identify its changes to the global dotfiles. Integrate the durable changes into the chezmoi source
-for macOS, and commit. The argument `$ARGUMENTS` is the full install command, e.g.
-`curl -fsSL https://pi.dev/install.sh | sh`.
+Run the full install command in `$ARGUMENTS` from the chezmoi source directory (`cd "$(chezmoi source-path)"`). Capture
+its durable shell or configuration changes in source. Follow the repository's
+[development instructions](../../../AGENTS.md) for validation, the commit and push, and scoped apply.
 
-Operate from the chezmoi source directory (`chezmoi cd`). chezmoi manages the target dotfiles, so its own
-`status`/`diff` tells you precisely which managed files the installer changed. This is the primary detector.
+## 1. Record the Pre-Install State
 
-## Workflow
+- Create a private temporary directory with `umask 077` and `mktemp -d`. Keep the baseline and all installer logs and
+  diffs there. Keep secret values and rendered templates out of tool output, chat, and Git.
+- Record `chezmoi status` after the 1Password preflight. Use its paths to identify existing managed differences. Record
+  live contents for managed and unmanaged targets the installer may touch, including `~/.zshenv`, `~/.zprofile`,
+  `~/.zshrc`, `~/.bash_profile`, `~/.bashrc`, `~/.profile`, and `~/.config/fish/config.fish`. Include other installer
+  destinations identified in its documentation.
+- Save each existing entry's type and mode, with its file contents or symlink destination. If the installer may write
+  through a symlink, snapshot its referent as well. Mark missing paths explicitly so additions and deletions are
+  distinguishable from paths outside the baseline.
 
-### 1. Baseline
+## 2. Run and Inspect the Installer
 
-- From the source directory, run `chezmoi status` and `chezmoi diff`. Note any pre-existing differences in shell-init
-  files to distinguish installer changes from drift after installation.
-- Snapshot the rc/config files that installers commonly change so you can also diff unmanaged edits:
-  ```bash
-  snap=$(mktemp -d)
-  for f in ~/.zshrc ~/.zshenv ~/.zprofile ~/.bashrc ~/.bash_profile ~/.profile ~/.config/fish/config.fish; do
-    [ -f "$f" ] && cp "$f" "$snap/$(echo "$f" | tr '/' '_')"
-  done
-  ```
+Run `$ARGUMENTS` exactly as given. Save stdout and stderr to the private directory. Use any reported paths and a fresh
+`chezmoi status` to locate edits. Compare the before and after live states for the suspected installer targets. A source
+versus target diff can include pre-existing drift. Keep comparisons private and report paths and behavior only.
 
-### 2. Run the installer
+Inspect any new path outside the baseline before touching it. If you cannot establish its pre-install state, ask the
+user how to handle it. Limit source changes and cleanup to installer changes you can verify.
 
-Execute `$ARGUMENTS` exactly as given. Capture stdout. Installers usually print which file they edited and what they
-appended (PATH line, `source` line, etc.). Treat that output as the first clue, not the source of truth.
+## 3. Capture Durable Changes
 
-### 3. Detect what changed
+- Add PATH entries to [`dot_config/prb/path.sh`](../../../dot_config/prb/path.sh) using
+  `prepend_path "$HOME/.tool/bin"`. Use the Cross-Machine or Homebrew and macOS apps section as appropriate. Use stable
+  paths relative to `$HOME` or an existing tool prefix. Exclude absolute home paths, version-specific bin directories,
+  and raw `export PATH=...` lines.
+- For other startup edits, resolve the matching source with `chezmoi source-path <target>` and adapt the behavior to the
+  existing shell module. This repository targets macOS.
+- If the tool is already available through an existing PATH entry or version manager, omit its redundant shell edits
+  from source.
+- If an installer writes a secret, follow the repository's secrets policy. Commit only the reference, such as
+  `onepasswordRead`, or the documented environment interpolation.
 
-- **Managed files**: run `chezmoi status`. For each modified target, run `chezmoi diff <target>`. This is the common
-  case. chezmoi manages `~/.zshrc`, `~/.zshenv`, `~/.zprofile`, and `~/.bashrc` here. The added lines are the
-  installer's edits.
-- **Unmanaged files**: diff the live files against the snapshot and look for new tool directories or binaries the
-  installer created (e.g. `~/.foo/bin/foo`):
-  ```bash
-  for f in ~/.zshrc ~/.zshenv ~/.zprofile ~/.bashrc ~/.bash_profile ~/.profile ~/.config/fish/config.fish; do
-    [ -f "$f" ] && diff "$snap/$(echo "$f" | tr '/' '_')" "$f"
-  done
-  ```
+Before changing source, ask the user when an edit conflicts with existing configuration, contains secret values, pins a
+version or absolute path, or has no clear source target. Get approval before using `chezmoi add <target>` for a new
+file.
 
-### 4. Decide what belongs in chezmoi
+## 4. Reconcile Installer Edits
 
-Copy the intended behavior, not literal lines. Repository-specific rules:
+Reconcile only the verified installer delta in each affected live file when cleanup is needed. Preserve pre-existing
+changes in managed and unmanaged files. When the current file still matches the post-install snapshot, you can use the
+baseline to recover the previous entry. If anything else changed afterward, remove just the installer edits when they
+are clearly distinguishable. Ask before deleting a file or performing other destructive or ambiguous cleanup. Avoid
+`chezmoi apply --force` as a cleanup method.
 
-- **PATH additions** → add a home-relative entry to [`dot_config/prb/path.sh`](dot_config/prb/path.sh) using the
-  existing `prepend_path "$HOME/.tool/bin"` idiom (Cross-Machine section, or the Homebrew and macOS apps section for
-  Homebrew and macOS tools). Do **not** copy raw `export PATH=...` lines. Never include an absolute `/Users/<user>` path
-  or a version-pinned directory (e.g. an fnm `node-versions/vX.Y.Z` bin). Those paths break on another machine or after
-  a version bump.
-- **Other rc edits** (shell init, `source` lines, completions) → copy the intended behavior into the matching source
-  template. Resolve it with `chezmoi source-path <target>` (e.g. `~/.zshrc` → `dot_zshrc`). The repository supports
-  macOS only. No OS guard is needed.
-- **New config files worth tracking** → `chezmoi add <file>` (ask first — see step 5).
-- **Redundant or fragile edits** → omit them. If the tool is already reachable, the installer's line is unnecessary.
-  This includes tools already on PATH via an existing block or exposed by a version manager like fnm/asdf without an rc
-  edit. Discard the line with `chezmoi apply --force <target>` so the managed file matches source again. In that case,
-  there is nothing to commit.
-- **Secrets** (tokens, keys the installer wrote into a config) → never commit the value. Reference it via
-  `onepasswordRead` or env interpolation per the repo's secrets policy.
+## 5. Validate, Commit, and Apply
 
-### 5. Confirm when anything is ambiguous
+Run `just full-check`, the redacted Git secret scan, and the authenticated dry-run apply or diff. Keep preview output
+private. If source changed, use `$commit` to commit the intended files and push as authorized by the repository.
 
-If any condition below applies, stop and ask the user before changing source:
-
-- The edit conflicts with existing config.
-- The edit contains a secret.
-- The edit pins a version or absolute path.
-- The right target template is unclear.
-- You cannot tell whether to track a new file.
-
-Otherwise, proceed.
-
-### 6. Validate
-
-- Run `just full-check` (Prettier + ShellCheck + shfmt). If you only changed shell, run `just shell-check`.
-- Render-check the changed source: `chezmoi apply --source-path <path>...` (1–3 files) or `chezmoi apply` (more), and
-  `chezmoi apply --force <target>` for any managed file the installer touched, to reconcile it with the new source.
-
-### 7. Commit
-
-Invoke `/commit` to stage and commit the chezmoi source changes. Add `--push` only if the user asks.
+Apply the changed source using the repository's [scope rules](../../../AGENTS.md#applying-source-state). Compare the
+preview for any affected managed file with pre-existing drift against that file's baseline. If applying would overwrite
+that drift, preserve the live file and ask before overwriting it. Remove private scratch data when it is no longer
+needed.
 
 ## Completion
 
-Report the captured changes, validation and apply results, and commit outcome. Identify any unresolved installer
-changes.
+Report the captured changes, validation, commit, push, and apply results. Identify any unresolved installer edits.

@@ -4,53 +4,26 @@ name: zsh-completions
 description: Add custom zsh completions for a tool.
 ---
 
-Add or update completions for the tool "$1".
+# Add Zsh Completions
 
-Basics:
+Add or update completions for `$1` in the chezmoi source. Read `dot_zshrc` to check how Zsh discovers them.
 
-- Zsh loads completions from directories in `fpath` via `compinit`.
-- Oh My Zsh adds `$ZSH_CUSTOM/completions` and enabled plugin directories to `fpath` before `compinit`.
+1. For a manual completion, write `dot_config/prb/zfunc/_<tool>` with a `#compdef <tool>` header. `.zshrc` adds the
+   applied `~/.config/prb/zfunc` directory to `fpath` before Oh My Zsh initializes completions.
+2. For a CLI with a generator, find the command that prints its Zsh completion. If the tool is missing from
+   `dot_setup/run_onchange_generate_zsh_completions.sh`, add one `generate <tool> <args>` line. For an existing tool,
+   update its line if the syntax changed. The hook installs the result in `~/.zfunc`. If `HOMEBREW_PREFIX` points to the
+   Homebrew installation and its packaged completion belongs to the active keg, the hook links to the stable
+   `share/zsh/site-functions/_<tool>` entry. Otherwise it calls the CLI generator.
+3. Follow the repository's [validation and scoped apply instructions](../../../AGENTS.md#applying-source-state). For a
+   manual completion, check its syntax with `/bin/zsh -n`. For an edited hook, run `just shell-check` on the hook.
+4. Verify discovery in a fresh `/bin/zsh` session with the usual startup configuration. Replace `<tool>` with the
+   command name in the following check, then try Tab completion:
 
-Steps:
-
-1. Find or generate the completion script.
-
-   If the tool supports it, generate a zsh completion file, for example:
-
-   ```bash
-   $1 completion zsh > _${1}
+   ```sh
+   /bin/zsh -ic '[[ -n ${_comps[$1]-} ]] && whence -v -- "${_comps[$1]}"' zsh '<tool>'
    ```
-
-2. Choose a placement strategy.
-
-   Option A: custom completions directory (no plugin needed):
-
-   ```bash
-   mkdir -p "${ZSH_CUSTOM:-$HOME/.oh-my-zsh/custom}/completions"
-   mv _${1} "${ZSH_CUSTOM:-$HOME/.oh-my-zsh/custom}/completions/_${1}"
-   ```
-
-   Option B: custom plugin (useful if you want `plugins=(...)` control):
-
-   ```bash
-   mkdir -p "${ZSH_CUSTOM:-$HOME/.oh-my-zsh/custom}/plugins/${1}"
-   mv _${1} "${ZSH_CUSTOM:-$HOME/.oh-my-zsh/custom}/plugins/${1}/_${1}"
-   ```
-
-   If you use Option B, add `${1}` to the `plugins=(...)` list in your `.zshrc`.
-
-3. Reload completions.
-
-   ```bash
-   rm -f "$ZSH_COMPDUMP"
-   exec zsh
-   ```
-
-Notes:
-
-- For Zsh to discover completion files, you must name them `_${tool}`.
-- If the tool has no generator, write `_tool` manually using zsh completion functions.
 
 ## Completion
 
-Completion means you placed the requested tool's completion file in the selected directory and reloaded Zsh completions.
+Report the source file changed and the discovery check. Use the chezmoi-managed paths for completion files.

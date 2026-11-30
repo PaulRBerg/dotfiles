@@ -4,44 +4,20 @@ name: chezmoi-add-tool
 description: Add a new dependency to the macOS tool installation manifest
 ---
 
-Add the tool "$1" to the macOS package manifest. This repository supports macOS only. The historical Ubuntu setup
-remains on `archive/ubuntu-2026-10-05`.
+# Add a Homebrew Tool
 
-**Instructions:**
+Add `$1` to the macOS toolset. Read `dot_setup/lib/brew_packages.sh` and `dot_setup/executable_install_brew_packages.sh`
+from the repository root.
 
-1. **Read the manifest and installer** to understand their structure and categories: `dot_setup/lib/brew_packages.sh`
-   and `dot_setup/executable_install_brew_packages.sh` (paths relative to the repository root).
-
-2. **Determine the appropriate category** for the tool:
-   - Core utilities
-   - Modern CLI tools
-   - File and archive utilities
-   - Development tools
-   - Image and media
-   - Other utilities
-
-3. **Add the tool alphabetically** within its category in `BREW_FORMULAE` or `BREW_CASKS` in
-   `dot_setup/lib/brew_packages.sh`. Keep the installer thin. Do not duplicate package lists there.
-
-4. **Handle special cases**:
-   - If the tool requires a Homebrew tap, add it to `BREW_TAPS` in the manifest.
-   - If the tool needs symlinks or custom setup, add them in the appropriate installer section.
-
-5. **Validate the changes**:
-
-   ```bash
-   just shell-check
-   ```
-
-6. **Check macOS installation**:
-   - Verify the Homebrew package name and availability.
-   - Confirm the installer supports a fresh macOS setup.
-
-**Example Usage:**
-
-- `/chezmoi-add-tool ripgrep`
-- `/chezmoi-add-tool duti`
+1. Verify the package name and macOS availability in Homebrew. Choose `BREW_FORMULAE` for formulae or `BREW_CASKS` for
+   casks.
+2. Use the category headings in the chosen array to place the package. Insert it alphabetically within that category.
+3. If the package needs a tap, add it alphabetically to `BREW_TAPS` in the manifest. If it needs symlinks or custom
+   setup, add that step to the installer. Keep all package lists in the manifest.
+4. Run `just shell-write` and `just shell-check` on the changed shell files. Include the installer if it changed. Check
+   that the manifest and installer can provision the tool on a fresh Mac.
 
 ## Completion
 
-Report the added package, changed files, and validation results. State whether installation was run or only configured.
+Report the package, changed files, and validation results. State whether you installed the tool or configured the
+installer for future runs.
