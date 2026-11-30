@@ -9,19 +9,7 @@
   {
     "context": "Workspace",
     "bindings": {
-      // "shift shift": "file_finder::Toggle"
+      "cmd-b": "workspace::ToggleRightDock"
     }
-  },
-  {
-    "context": "Editor && vim_mode == insert",
-    "bindings": {
-      // "j k": "vim::NormalBefore"
-    }
-  },
-  {
-      "context": "Workspace",
-      "bindings": {
-        "cmd-b": "workspace::ToggleRightDock"
-      }
   }
 ]
