@@ -187,7 +187,7 @@ function vscode_download() {
   fi
 }
 
-# Upgrade to a new Node.js version, port global npm packages, and set as default
+# Install a Node.js version, refresh global Bun tools, and set the Node.js default
 # Usage: fnm_bump_node [version]
 # Example: fnm_bump_node 24
 # Example: fnm_bump_node        # installs latest

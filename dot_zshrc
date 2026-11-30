@@ -23,16 +23,8 @@ for file in "${shell_modules[@]}"; do
 done
 unset file shell_modules
 
-# Uncomment the following line to use case-sensitive completion.
+# Use case-sensitive completion.
 export CASE_SENSITIVE="true"
-
-# Uncomment the following line if you want to change the command execution time
-# stamp shown in the history command output.
-# You can set one of the optional three formats:
-# "mm/dd/yyyy"|"dd.mm.yyyy"|"yyyy-mm-dd"
-# or set a custom format using the strftime function format specifications,
-# see "man strftime" for details.
-export HIST_STAMPS="yyyy-mm-dd"
 
 # Persist the full in-memory history: Oh My Zsh floors SAVEHIST at 10k while
 # HISTSIZE is 50k, and zsh-autosuggestions feeds on file-backed history.
@@ -49,14 +41,10 @@ DISABLE_MAGIC_FUNCTIONS="true"
 typeset -gU fpath FPATH
 fpath=("$PRB_CONFIG_DIR/zfunc" "$HOME/.zfunc" "${fpath[@]}")
 
-# Keep compdump stable and skip compaudit for faster startup
+# Keep the completion cache at a stable path.
 export ZSH_COMPDUMP="${XDG_CACHE_HOME:-$HOME/.cache}/zsh/compdump-${ZSH_VERSION}"
-mkdir -p "${ZSH_COMPDUMP:h}"
+[[ -d "${ZSH_COMPDUMP:h}" ]] || mkdir -p "${ZSH_COMPDUMP:h}"
 
-# Which plugins would you like to load?
-# Standard plugins can be found in $ZSH/plugins/
-# Custom plugins may be added to $ZSH_CUSTOM/plugins/
-# Add wisely, as too many plugins slow down shell startup.
 # shellcheck disable=SC2034
 plugins=(
   extract
@@ -90,7 +78,7 @@ ZSH_AUTOSUGGEST_STRATEGY=(history completion)
 export ZSH_THEME=""
 
 # Update automatically without asking
-zstyle ":omz:update" mode auto # update automatically without asking
+zstyle ":omz:update" mode auto
 
 # Skip aliases defined in Oh My Zsh lib files (ls, l, .., etc.)
 zstyle ":omz:lib:*" aliases no
@@ -100,7 +88,6 @@ zstyle ":omz:plugins:fnm" autostart yes
 
 # fzf-tab: use zsh's completion data, but render the selector through fzf.
 zstyle ":completion:*:descriptions" format "[%d]"
-[[ -n "${LS_COLORS:-}" ]] && eval 'zstyle ":completion:*" list-colors ${(s.:.)LS_COLORS}'
 zstyle ":completion:*" menu no
 zstyle ":completion:*:git-checkout:*" sort false
 zstyle ":completion:*:git-switch:*" sort false
@@ -120,13 +107,6 @@ DISABLE_AUTO_TITLE="true"
 if [[ -o interactive ]]; then
   _prb_reset_window_title() { print -n '\e]2;\a'; }
   precmd_functions+=(_prb_reset_window_title)
-fi
-
-# Skip compaudit security check on non-login shells (saves ~15-20ms per shell startup)
-if [[ -o login ]]; then
-  zstyle ":omz:lib:compfix" skip no
-else
-  zstyle ":omz:lib:compfix" skip yes
 fi
 
 # Load oh-my-zsh
