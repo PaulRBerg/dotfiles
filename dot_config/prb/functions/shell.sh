@@ -4,6 +4,15 @@
 # SHELL INTROSPECTION                                                         #
 ###############################################################################
 
+# fzf runs its preview in a separate shell.
+_prb_preview_viewer() {
+  if command -v bat >/dev/null 2>&1; then
+    printf 'bat --style=plain --language=%s --color=always\n' "$1"
+  else
+    echo cat
+  fi
+}
+
 # List shell aliases with fzf preview
 # Usage: aliases [pattern]
 function aliases() {
@@ -52,10 +61,7 @@ function aliases() {
         awk -v name="$alias_name" '\''
           index($0, "alias " name "=") == 1 { print; exit }
         '\'' "$f" 2>/dev/null
-      done | bat --style=plain --language=bash --color=always 2>/dev/null \
-           || batcat --style=plain --language=bash --color=always 2>/dev/null \
-           || cat
-    ' \
+      done | '"$(_prb_preview_viewer bash)" \
     --preview-window=right:60%:wrap
 }
 
@@ -103,10 +109,7 @@ function funcs() {
           $0 ~ "^[[:space:]]*function " name "\\(" { found=1 }
           found { print; if (/^[[:space:]]*}[[:space:]]*$/) exit }
         '\'' "$f" 2>/dev/null
-      done | bat --style=plain --language=bash --color=always 2>/dev/null \
-           || batcat --style=plain --language=bash --color=always 2>/dev/null \
-           || cat
-    ' \
+      done | '"$(_prb_preview_viewer bash)" \
     --preview-window=right:60%:wrap
 }
 
@@ -147,11 +150,7 @@ function envs() {
   echo "$entries" | fzf --ansi \
     --delimiter='=' \
     --with-nth=1 \
-    --preview='
-      printf "%s\n" {} | bat --style=plain --language=sh --color=always 2>/dev/null \
-           || printf "%s\n" {} | batcat --style=plain --language=sh --color=always 2>/dev/null \
-           || printf "%s\n" {} | cat
-    ' \
+    --preview='printf "%s\n" {} | '"$(_prb_preview_viewer sh)" \
     --preview-window=right:60%:wrap
 }
 

@@ -165,6 +165,152 @@ copy_symlinks_functions() {
   [[ "$output" == *$'\nmacos:dl:'* ]]
 }
 
+@test "shell previews show fixture content with and without bat" {
+  local bin="$BATS_TEST_TMPDIR/bin" config="$BATS_TEST_TMPDIR/config"
+  local shown="quoted 'value'; literal \$HOME"
+  mkdir -p "$config/prb/aliases" "$config/prb/functions"
+  printf 'alias sample_alias="echo alias body"\n' >"$config/prb/aliases/sample.sh"
+  printf 'function sample_func() {\n  echo function body\n}\n' >"$config/prb/sample.sh"
+  touch "$config/prb/functions/empty.sh"
+  local tool
+  for tool in awk basename cat env grep sort; do
+    ln -s "$(command -v "$tool")" "$bin/$tool"
+  done
+  cat >"$bin/fzf" <<'EOF'
+#!/bin/bash
+set -eu
+for arg; do
+  case "$arg" in
+  --delimiter=*) delimiter="${arg#*=}" ;;
+  --preview=*) preview="${arg#*=}" ;;
+  esac
+done
+IFS= read -r row
+if [[ "$delimiter" == : ]]; then
+  IFS=: read -r module name description <<<"$row"
+  printf -v quoted '%q' "$name"
+  preview="${preview//\{2\}/$quoted}"
+else
+  printf -v quoted '%q' "$row"
+  preview="${preview//\{\}/$quoted}"
+fi
+exec /bin/zsh -fc "$preview"
+EOF
+  chmod +x "$bin/fzf"
+
+  local viewer example prefix command filter expected language
+  for viewer in cat bat; do
+    if [[ "$viewer" == bat ]]; then
+      write_executable "$bin/bat" '#!/bin/bash' 'printf "bat %s\n" "$*"' 'exec cat'
+    fi
+    for example in alias function visible token; do
+      case "$example" in
+      alias) command=aliases filter=sample_alias expected='alias sample_alias="echo alias body"' language=bash ;;
+      function) command=funcs filter=sample_func expected=$'function sample_func() {\n  echo function body\n}' language=bash ;;
+      visible) command=envs filter=DUMMY_VISIBLE expected="DUMMY_VISIBLE=$shown" language=sh ;;
+      token) command=envs filter=DUMMY_TOKEN expected='DUMMY_TOKEN=<redacted>' language=sh ;;
+      esac
+      prefix=""
+      if [[ "$viewer" == bat ]]; then
+        prefix="bat --style=plain --language=$language --color=always"$'\n'
+      fi
+      run /usr/bin/env -i HOME="$BATS_TEST_TMPDIR" XDG_CONFIG_HOME="$config" PATH="$bin" \
+        DUMMY_VISIBLE="$shown" DUMMY_TOKEN=dummy-private-value \
+        /bin/bash -s -- "$REPO_ROOT/dot_config/prb/functions/shell.sh" "$command" "$filter" <<'EOF'
+source "$1"
+"$2" "$3"
+EOF
+      [[ "$status" -eq 0 ]]
+      [[ "$output" == "$prefix$expected" ]]
+    done
+  done
+}
+
+@test "completion hook tracks the active Homebrew keg and preserves generator fallback" {
+  local home="$BATS_TEST_TMPDIR/home" fresh="$BATS_TEST_TMPDIR/fresh" bin="$BATS_TEST_TMPDIR/bin"
+  local brew="$BATS_TEST_TMPDIR/brew" keg="$BATS_TEST_TMPDIR/brew/Cellar/gh"
+  local completions=share/zsh/site-functions
+  local site="$brew/$completions" zfunc="$home/.zfunc"
+  local hook="$REPO_ROOT/dot_setup/run_onchange_generate_zsh_completions.sh"
+  local custom="$home/custom/$completions"
+  mkdir -p "$fresh" "$zfunc" "$custom" "$brew/bin" "$site" "$keg"/{1,2}/{bin,"$completions"}
+  local tool version
+  for tool in ln mkdir mktemp readlink rm; do
+    ln -s "$(command -v "$tool")" "$bin/$tool"
+  done
+  for version in 1 2; do
+    write_executable "$keg/$version/bin/gh" '#!/bin/bash' 'printf "brew generator %s\n" "$*"'
+    printf '#compdef gh\nprint -r -- package-version-%s\n' "$version" >"$keg/$version/$completions/_gh"
+  done
+  write_executable "$brew/bin/brew" '#!/bin/bash' 'exit 1'
+  ln -s "$keg/1/bin/gh" "$brew/bin/gh"
+  ln -s "$keg/1/$completions/_gh" "$site/_gh"
+  printf 'old snapshot\n' >"$zfunc/_gh"
+  printf 'retired snapshot\n' >"$zfunc/_openclaw"
+  printf 'missing command snapshot\n' >"$zfunc/_starship"
+  printf 'user completion\n' >"$custom/_just"
+  ln -s "$custom/_just" "$zfunc/_just"
+  write_executable "$bin/just" '#!/bin/bash' 'printf "just generator %s\n" "$*"'
+
+  run /usr/bin/env -i HOME="$fresh" HOMEBREW_PREFIX="$brew" PATH="$brew/bin:$bin" /bin/bash "$hook"
+  [[ "$status" -eq 0 ]]
+  [[ "$(readlink "$fresh/.zfunc/_gh")" == "$site/_gh" ]]
+
+  run /usr/bin/env -i HOME="$home" HOMEBREW_PREFIX="$brew" PATH="$brew/bin:$bin" /bin/bash "$hook"
+  [[ "$status" -eq 0 ]]
+  [[ "$(readlink "$zfunc/_gh")" == "$site/_gh" ]]
+  [[ ! -e "$zfunc/_openclaw" ]]
+  [[ "$(<"$zfunc/_starship")" == 'missing command snapshot' ]]
+  [[ "$(readlink "$zfunc/_just")" == "$custom/_just" ]]
+  [[ "$(<"$custom/_just")" == 'user completion' ]]
+
+  ln -sf "$keg/2/bin/gh" "$brew/bin/gh"
+  ln -sf "$keg/2/$completions/_gh" "$site/_gh"
+  run /usr/bin/env -i HOME="$home" HOMEBREW_PREFIX="$brew" /bin/zsh -fs <<'EOF'
+fpath=("$HOME/.zfunc" "${fpath[@]}")
+autoload -Uz compinit
+compinit -i -D
+[[ ${_comps[gh]} == _gh ]] && _gh
+EOF
+  [[ "$status" -eq 0 ]]
+  [[ "$output" == package-version-2 ]]
+
+  write_executable "$bin/gh" '#!/bin/bash' 'printf "partial output\n"; exit 1'
+  run /usr/bin/env -i HOME="$home" HOMEBREW_PREFIX="$brew" PATH="$bin:$brew/bin" /bin/bash "$hook"
+  [[ "$status" -eq 0 ]]
+  [[ "$output" == *'gh (generation failed)'* ]]
+  [[ "$(readlink "$zfunc/_gh")" == "$site/_gh" ]]
+  [[ -z "$(find "$zfunc" -name '.completion.*' -print -quit)" ]]
+
+  write_executable "$bin/gh" '#!/bin/bash' 'printf "local generator %s\n" "$*"'
+  run /usr/bin/env -i HOME="$home" HOMEBREW_PREFIX="$brew" PATH="$bin:$brew/bin" /bin/bash "$hook"
+  [[ "$status" -eq 0 ]]
+  [[ ! -L "$zfunc/_gh" ]]
+  [[ "$(<"$zfunc/_gh")" == 'local generator completion -s zsh' ]]
+
+  mkdir -p "$brew/Cellar/other/1/$completions"
+  printf '#compdef gh\nother provider\n' >"$brew/Cellar/other/1/$completions/_gh"
+  ln -sf "$brew/Cellar/other/1/$completions/_gh" "$site/_gh"
+  run /usr/bin/env -i HOME="$home" HOMEBREW_PREFIX="$brew" PATH="$brew/bin:$bin" /bin/bash "$hook"
+  [[ "$status" -eq 0 ]]
+  [[ ! -L "$zfunc/_gh" ]]
+  [[ "$(<"$zfunc/_gh")" == 'brew generator completion -s zsh' ]]
+
+  ln -sf "$keg/2/$completions/_gh" "$site/_gh"
+  ln -sf "$site/_gh" "$zfunc/_gh"
+  run /usr/bin/env -i HOME="$home" PATH="$brew/bin:$bin" /bin/bash "$hook"
+  [[ "$status" -eq 0 ]]
+  [[ ! -L "$zfunc/_gh" ]]
+  [[ "$(<"$zfunc/_gh")" == 'brew generator completion -s zsh' ]]
+
+  mv "$brew" "$brew.removed"
+  [[ -L "$fresh/.zfunc/_gh" && ! -e "$fresh/.zfunc/_gh" ]]
+  run /usr/bin/env -i HOME="$fresh" PATH="$bin" /bin/bash "$hook"
+  [[ "$status" -eq 0 ]]
+  [[ ! -L "$fresh/.zfunc/_gh" ]]
+  [[ "$(<"$fresh/.zfunc/_gh")" == 'local generator completion -s zsh' ]]
+}
+
 @test "Vim starts without the optional Amix runtime and loads the custom config" {
   mkdir -p "$BATS_TEST_TMPDIR/home"
 
