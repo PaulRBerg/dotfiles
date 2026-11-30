@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Recreate the VS Code Data Wrangler Jupyter venv + kernel on the pinned Python.
 # macOS only. Idempotent: rebuilds only when the venv is missing or on the
-# wrong interpreter; the kernelspec is refreshed on every content change.
+# wrong interpreter. Dependencies and the kernelspec are refreshed on each run.
 # shellcheck disable=SC2034
 
 set -euo pipefail
@@ -16,9 +16,9 @@ if ! command -v uv &>/dev/null; then
   exit 0
 fi
 
-readonly PYTHON_VERSION="3.15"
+readonly PYTHON_VERSION='{{ include "dot_config/uv/dot_python-version" | trim }}'
 readonly VENV="$HOME/.venvs/data-wrangler"
-readonly KERNEL_DIR="$HOME/Library/Jupyter/kernels/data-wrangler-py315"
+readonly KERNEL_DIR="$HOME/Library/Jupyter/kernels/data-wrangler-py${PYTHON_VERSION//./}"
 readonly LEGACY_KERNEL_DIR="$HOME/Library/Jupyter/kernels/data-wrangler-py314"
 
 # (Re)build the venv when missing or not already on PYTHON_VERSION.
@@ -32,9 +32,11 @@ if [[ "$needs_build" == true ]]; then
   log_info "Building Data Wrangler venv on CPython ${PYTHON_VERSION}..."
   rm -rf "$VENV"
   uv venv --python "$PYTHON_VERSION" "$VENV"
-  uv pip install --python "$VENV/bin/python" ipykernel pandas pyarrow
-  log_success "Data Wrangler venv ready"
 fi
+
+# Install dependencies even when a previous run created the venv but failed here.
+uv pip install --python "$VENV/bin/python" ipykernel pandas pyarrow
+log_success "Data Wrangler venv ready"
 
 # Refresh the Jupyter kernelspec so it points at the venv interpreter.
 rm -rf "$LEGACY_KERNEL_DIR"

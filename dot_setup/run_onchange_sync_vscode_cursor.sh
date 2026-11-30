@@ -16,21 +16,6 @@ CURSOR_USER="$HOME/Library/Application Support/Cursor/User"
 # Config files to sync
 CONFIG_FILES=(keybindings.json settings.json tasks.json)
 
-needs_setup=false
 for file in "${CONFIG_FILES[@]}"; do
-  link="$CURSOR_USER/$file"
-  target="$VSCODE_USER/$file"
-  [[ ! -L "$link" || "$(readlink "$link")" != "$target" ]] && needs_setup=true
+  ensure_symlink "$CURSOR_USER/$file" "$VSCODE_USER/$file"
 done
-
-if [[ $needs_setup == true ]]; then
-  echo "🔗 Syncing Cursor → VSCode..." >&2
-  echo ""
-  for file in "${CONFIG_FILES[@]}"; do
-    ensure_symlink "$CURSOR_USER/$file" "$VSCODE_USER/$file"
-  done
-  echo ""
-  echo "✓ Sync complete!" >&2
-fi
-
-exit 0

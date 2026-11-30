@@ -16,17 +16,5 @@ BIOME_CONFIG="$HOME/.biome/biome.jsonc"
 VSCODE_LINK="$HOME/Library/Application Support/Code/User/biome.jsonc"
 CURSOR_LINK="$HOME/Library/Application Support/Cursor/User/biome.jsonc"
 
-needs_setup=false
-[[ ! -L "$VSCODE_LINK" || "$(readlink "$VSCODE_LINK")" != "$BIOME_CONFIG" ]] && needs_setup=true
-[[ ! -L "$CURSOR_LINK" || "$(readlink "$CURSOR_LINK")" != "$BIOME_CONFIG" ]] && needs_setup=true
-
-if [[ $needs_setup == true ]]; then
-  echo "🔗 Setting up Biome symlinks..." >&2
-  echo ""
-  ensure_symlink "$VSCODE_LINK" "$BIOME_CONFIG"
-  ensure_symlink "$CURSOR_LINK" "$BIOME_CONFIG"
-  echo ""
-  echo "✓ Biome setup complete!" >&2
-fi
-
-exit 0
+ensure_symlink "$VSCODE_LINK" "$BIOME_CONFIG"
+ensure_symlink "$CURSOR_LINK" "$BIOME_CONFIG"

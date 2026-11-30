@@ -16,8 +16,8 @@ if ! command -v uv &>/dev/null; then
 fi
 
 # Keep in sync with the global default pinned in ~/.config/uv/.python-version
-# and the only-managed preference in ~/.config/uv/uv.toml.
-readonly PYTHON_VERSION="3.15"
+# and the only-managed preference in ~/.config/uv/uv.toml. {{- $pythonVersion := include "dot_config/uv/dot_python-version" | trim }}
+readonly PYTHON_VERSION="{{ $pythonVersion }}"
 
 # Global CLI tools, each installed into its own uv-managed venv on
 # PYTHON_VERSION. Editing this list re-triggers the script via run_onchange.
