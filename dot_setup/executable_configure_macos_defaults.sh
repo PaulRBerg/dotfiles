@@ -168,7 +168,7 @@ sudo pmset -a autorestart 1
 
 # Sleep
 sudo pmset -c displaysleep 15 # on charger
-sudo pmset -b displaysleep 3  # on battery: display < system (5 min)
+sudo pmset -b displaysleep 5  # on battery
 sudo pmset -b sleep 5
 
 # Hibernation mode
@@ -342,7 +342,7 @@ defaults write com.apple.dock expose-group-by-app -bool false
 # Speed up Mission Control animation
 defaults write com.apple.dock expose-animation-duration -float 0.1
 
-# Automatically rearrange Spaces based on most recent use
+# Keep Spaces in a fixed order
 defaults write com.apple.dock mru-spaces -bool false
 
 # Remove the auto-hiding Dock delay
