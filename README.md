@@ -75,6 +75,7 @@ macOS only.
    - Run `~/.setup/configure_macos_defaults.sh` to configure macOS defaults for the Dock, Finder, and input.
    - Run `brew install --cask iterm2` to install iTerm2. The first apply already writes the managed settings to its
      macOS preferences domain.
+   - Install [RocketSim](https://apps.apple.com/app/id1504940162) from the Mac App Store for iOS Simulator testing.
    - Clone agent configs with `git clone git@github.com:PaulRBerg/dot-claude.git ~/.claude` and
      `git clone git@github.com:PaulRBerg/dot-agents.git ~/.agents`. Run `just install-catalog && just install-external`
      in `~/.agents` to install shared skills. Clone `git@github.com:PaulRBerg/agent-skills.git` to

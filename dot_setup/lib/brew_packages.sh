@@ -36,6 +36,7 @@ BREW_FORMULAE=(
   just
   killport
   lazygit
+  lnav
   mprocs
   procs
   ripgrep
