@@ -3,9 +3,10 @@
 # so chezmoi can only converge it via this run_onchange_ script.
 # shellcheck disable=SC2034  # SCRIPT_NAME is consumed by common.sh's LOG_PREFIX
 
-readonly SCRIPT_NAME="$(basename "${BASH_SOURCE[0]}")"
+readonly SCRIPT_NAME="${BASH_SOURCE[0]##*/}"
 
 # run_onchange_ scripts execute from a temp dir, so source from the installed path
+# shellcheck source=./lib/common.sh
 source "$HOME/.setup/lib/common.sh"
 
 # Apple's /bin/zsh: always present, always in /etc/shells, survives OS updates.

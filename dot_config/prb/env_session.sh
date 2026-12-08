@@ -11,7 +11,9 @@ export BAT_THEME="Visual Studio Dark+"                         # Matches delta's
 export LESS="-RFXi"
 
 # vivid generates LS_COLORS from a theme; skip if not installed.
-command -v vivid >/dev/null 2>&1 && export LS_COLORS="$(vivid generate one-dark)"
+if command -v vivid >/dev/null 2>&1; then
+  LS_COLORS="$(vivid generate one-dark)" && export LS_COLORS
+fi
 
 # Node
 export NODE_REPL_HISTORY="${NODE_REPL_HISTORY:-$HOME/.node_history}" # Enable persistent REPL history for `node`.
@@ -27,6 +29,7 @@ export PYTHONIOENCODING="${PYTHONIOENCODING:-UTF-8}"
 
 # Kept in a separate file so ~/.zshenv can export them for coding-agent shells.
 PRB_ENV_KEYS="${XDG_CONFIG_HOME:-$HOME/.config}/prb/env_keys.sh"
+# shellcheck source=/dev/null # The installed file contains secrets.
 [[ -r "$PRB_ENV_KEYS" ]] && source "$PRB_ENV_KEYS"
 unset PRB_ENV_KEYS
 

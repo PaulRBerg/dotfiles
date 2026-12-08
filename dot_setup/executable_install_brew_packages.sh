@@ -4,8 +4,9 @@
 
 set -euo pipefail
 
-readonly SCRIPT_NAME="$(basename "${BASH_SOURCE[0]}")"
-readonly SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+readonly SCRIPT_NAME="${BASH_SOURCE[0]##*/}"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+readonly SCRIPT_DIR
 
 source "$SCRIPT_DIR/lib/common.sh"
 source "$SCRIPT_DIR/lib/brew_packages.sh"
@@ -35,7 +36,7 @@ BREW_PREFIX=$(brew --prefix)
 ln -sf "${BREW_PREFIX}/bin/gsha256sum" "${BREW_PREFIX}/bin/sha256sum"
 
 # Use fnm for installing Node.Js
-if brew list --formula | grep -q "^node$"; then
+if brew list --formula | grep -x node >/dev/null; then
   brew uninstall --ignore-dependencies node
 fi
 

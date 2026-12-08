@@ -7,8 +7,9 @@ Maintain macOS on `main`. Both chezmoi init and apply reject other platforms. Ub
 
 Run recipes from the source directory (`cd "$(chezmoi source-path)"`). `chezmoi cd` opens a subshell there. Run
 `just --list` for current recipes and aliases. Each recipe looks up its own tools on `PATH`. The Prettier recipes use
-`nlx`, installed by the Bun globals manifest, and require Node.js. The shell checks use `fd`, ShellCheck, and shfmt. The
-[bootstrap instructions](README.md#bootstrap) cover provisioning.
+`nlx`, installed by the Bun globals manifest, and require Node.js. ShellCheck analyzes Bash scripts. Use `zsh -n` to
+check Zsh syntax. shfmt checks both dialects and shell templates. The [bootstrap instructions](README.md#bootstrap)
+cover provisioning.
 
 ### Checks Before Committing
 

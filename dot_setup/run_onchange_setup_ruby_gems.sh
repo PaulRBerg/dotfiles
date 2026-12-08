@@ -5,9 +5,10 @@
 
 set -euo pipefail
 
-readonly SCRIPT_NAME="$(basename "${BASH_SOURCE[0]}")"
+readonly SCRIPT_NAME="${BASH_SOURCE[0]##*/}"
 
 # run_onchange_ scripts execute from a temp dir, so source from the installed path
+# shellcheck source=./lib/common.sh
 source "$HOME/.setup/lib/common.sh"
 
 if ! command -v brew &>/dev/null; then
@@ -15,7 +16,8 @@ if ! command -v brew &>/dev/null; then
   exit 0
 fi
 
-readonly RUBY_PREFIX="$(brew --prefix ruby 2>/dev/null || true)"
+RUBY_PREFIX="$(brew --prefix ruby 2>/dev/null || true)"
+readonly RUBY_PREFIX
 if [[ -z "$RUBY_PREFIX" ]] || [[ ! -x "$RUBY_PREFIX/bin/gem" ]]; then
   log_error "Homebrew ruby not installed; run ~/.setup/install_brew_packages.sh first"
   exit 0

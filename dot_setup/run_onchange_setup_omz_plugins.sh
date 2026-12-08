@@ -4,9 +4,10 @@
 set -euo pipefail
 
 # shellcheck disable=SC2034 # common.sh reads SCRIPT_NAME for LOG_PREFIX.
-readonly SCRIPT_NAME="$(basename "${BASH_SOURCE[0]}")"
+readonly SCRIPT_NAME="${BASH_SOURCE[0]##*/}"
 
 # run_onchange_ scripts execute from a temp dir, so source from the installed path.
+# shellcheck source=./lib/common.sh
 source "$HOME/.setup/lib/common.sh"
 
 plugin_root="${ZSH_CUSTOM:-${ZSH:-${XDG_DATA_HOME:-$HOME/.local/share}/oh-my-zsh}/custom}/plugins"

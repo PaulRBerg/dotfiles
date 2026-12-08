@@ -6,9 +6,6 @@ export RUST_LOG := "warn"
 #                                  CONSTANTS                                   #
 # ---------------------------------------------------------------------------- #
 
-# Backticks use /bin/sh (not `set shell`), so bash's globstar isn't available.
-# Use fd to find .sh and .sh.tmpl files, then append non-extension matches.
-GLOBS_SHELL := `fd -e sh -e sh.tmpl . | tr '\n' ' ' && echo dot_bashrc dot_zshrc`
 GLOBS_PRETTIER := '"**/*.{md,yaml,yml}"'
 
 # ---------------------------------------------------------------------------- #
@@ -264,18 +261,60 @@ _plist:
     fi
     exit "$status"
 
-# Check shell scripts with ShellCheck and shfmt (all, or only the given files)
+# Check shell syntax and formatting (all, or only the given files)
 [group("checks")]
-@shell-check +files=GLOBS_SHELL:
-    shellcheck -x {{ files }}
-    shfmt -d {{ files }}
+[positional-arguments]
+@shell-check *files:
+    just _shell-tools check "$@"
 alias sc := shell-check
 
 # Format shell scripts with shfmt (all, or only the given files)
 [group("checks")]
-@shell-write +files=GLOBS_SHELL:
-    shfmt -w {{ files }}
+[positional-arguments]
+@shell-write *files:
+    just _shell-tools write "$@"
 alias sw := shell-write
+
+[private]
+[positional-arguments]
+[script("bash")]
+_shell-tools mode *files:
+    set -euo pipefail
+    mode="$1"
+    shift
+    if (( $# == 0 )); then
+        set -- dot_bashrc dot_zshenv dot_zshrc
+        files=$(fd -e sh -e sh.tmpl .)
+        while IFS= read -r file; do
+            [[ -z "$file" ]] || set -- "$@" "$file"
+        done <<< "$files"
+    fi
+
+    format_flag=-d
+    [[ "$mode" != write ]] || format_flag=-w
+    bash_files=()
+    format_files=()
+    for file in "$@"; do
+        case "$file" in
+            dot_zshenv|*/dot_zshenv|dot_zshrc|*/dot_zshrc|*.zsh|dot_config/prb/hooks.sh|*/dot_config/prb/hooks.sh)
+                if [[ "$mode" == check ]]; then
+                    zsh -n -- "$file"
+                fi
+                shfmt "$format_flag" -ln zsh -i 2 -- "$file"
+                ;;
+            *.sh.tmpl) format_files+=("$file") ;; # Provisioning fixtures test rendered templates.
+            *)
+                bash_files+=("$file")
+                format_files+=("$file")
+                ;;
+        esac
+    done
+    if [[ "$mode" == check && ${bash_files[0]+present} ]]; then
+        shellcheck -x -- "${bash_files[@]}"
+    fi
+    if [[ ${format_files[0]+present} ]]; then
+        shfmt "$format_flag" -- "${format_files[@]}"
+    fi
 
 # Check TOML formatting (all, or only the given files)
 [group("checks")]

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# shellcheck disable=SC2139 - expand CODEX_MODEL at define time
+# shellcheck disable=SC2139 # Expand CODEX_MODEL when defining aliases.
 
 ###############################################################################
 # CONSTANTS                                                                   #

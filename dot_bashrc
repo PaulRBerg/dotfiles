@@ -8,6 +8,9 @@
 PRB_CONFIG_DIR="${PRB_CONFIG_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/prb}"
 
 # Source common dotfiles
+# shellcheck source=dot_config/prb/path.sh
 [[ -r "$PRB_CONFIG_DIR/path.sh" ]] && source "$PRB_CONFIG_DIR/path.sh"
+# shellcheck source=dot_config/prb/aliases.sh
 [[ -r "$PRB_CONFIG_DIR/aliases.sh" ]] && source "$PRB_CONFIG_DIR/aliases.sh"
+# shellcheck source=dot_config/prb/functions.sh
 [[ -r "$PRB_CONFIG_DIR/functions.sh" ]] && source "$PRB_CONFIG_DIR/functions.sh"

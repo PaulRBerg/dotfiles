@@ -15,5 +15,6 @@
 # install_bun_globals continues past individual package failures by design.
 set -uo pipefail
 
+# shellcheck source=./lib/bun_packages.sh
 source "$HOME/.setup/lib/bun_packages.sh"
 install_bun_globals

@@ -1,8 +1,8 @@
 # ShellCheck configuration
 # https://github.com/koalaman/shellcheck
 
-# Shell dialect
-shell=zsh
+# Resolve relative includes from the script that sources them.
+source-path=SCRIPTDIR
 
 # Enable external source analysis
 external-sources=true

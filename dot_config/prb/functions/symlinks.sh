@@ -144,7 +144,8 @@ function symlink() {
     if [[ -L "$link_path" ]]; then
       # The path is a symlink - show where it points
       echo "🔗 Path $link_path is a symlink"
-      local current_target="$(readlink "$link_path")"
+      local current_target
+      current_target="$(readlink "$link_path")" || return 1
       # Convert absolute link targets to relative for cleaner display
       if [[ "$current_target" = /* ]]; then
         current_target="$(abs_to_rel "$current_target")"
@@ -168,9 +169,11 @@ function symlink() {
 
   # Resolve the target to an absolute path, then convert to relative from the link's dir.
   # This handles cases where the target is given as relative or contains symlinks.
-  local link_dir_abs="$(abs_path "$(dirname "$link_path")")"
-  local target_abs="$(abs_path "$link_target")"
-  local relative_target="$(abs_to_rel "$target_abs" "$link_dir_abs")"
+  local link_dir link_dir_abs target_abs relative_target
+  link_dir="$(dirname "$link_path")" || return 1
+  link_dir_abs="$(abs_path "$link_dir")" || return 1
+  target_abs="$(abs_path "$link_target")" || return 1
+  relative_target="$(abs_to_rel "$target_abs" "$link_dir_abs")" || return 1
 
   if [[ -z "$relative_target" ]]; then
     echo "❌ Failed to resolve symlink target: $link_target"
@@ -185,9 +188,10 @@ function symlink() {
 # Create CLAUDE.md symlinks pointing to AGENTS.md files in every directory
 # that contains an AGENTS.md. Useful for tools that look for CLAUDE.md.
 function symlink_agents_md() {
+  local dir
   echo "Finding AGENTS.md files..."
   while IFS= read -r agents_file; do
-    local dir=$(dirname "$agents_file")
+    dir=$(dirname "$agents_file") || return 1
     local claude_file="$dir/CLAUDE.md"
     if [[ -L "$claude_file" ]] && [[ "$(readlink "$claude_file")" == "AGENTS.md" ]]; then
       echo "✓ Skip: $claude_file (already linked)"

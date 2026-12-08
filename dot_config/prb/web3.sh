@@ -69,8 +69,9 @@ function foundry_zip_abis() {
   fi
 
   local out_dir="out"
-  local temp_dir=$(mktemp -d)
-  local zip_name="contract_abis_$(date +%Y%m%d_%H%M%S).zip"
+  local temp_dir zip_name
+  zip_name="contract_abis_$(date +%Y%m%d_%H%M%S).zip" || return 1
+  temp_dir=$(mktemp -d) || return 1
   local failed_contracts=()
 
   echo "Extracting ABIs for: $*"
