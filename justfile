@@ -56,7 +56,7 @@ sync msg="":
 
 # Run all checks (formatting, static analysis, and regression tests)
 [group("checks")]
-full-check:
+@full-check:
     just prettier-check
     just plist-check
     just shell-check
@@ -66,7 +66,7 @@ alias fc := full-check
 
 # Format files with project formatters
 [group("checks")]
-full-write:
+@full-write:
     just prettier-write
     just plist-write
     just shell-write
