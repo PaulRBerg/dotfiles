@@ -89,6 +89,7 @@ BREW_FORMULAE=(
   epubcheck # EPUB validation for the pdf-to-epub skill
   ffmpeg
   gs
+  imagemagick # image conversion and covers for the web-to-epub skill
   img2pdf
   llama.cpp # llama-server runtime for marker-pdf's surya OCR models
   lynx
