@@ -62,7 +62,18 @@ function upgrade_cargo_globals() {
     cargo install cargo-update || return 1
   fi
 
-  cargo install-update --all --cooldown 7d "$@"
+  # cargo-update can report Git fetch errors in its package table and still
+  # exit successfully. Keep the output visible and fail on either error.
+  (
+    set -o pipefail
+    cargo install-update --all --cooldown 7d "$@" | awk '
+      { print; fflush() }
+      $1 == "Package" && $2 == "Installed" && $3 == "Latest" && $4 == "Needs" && $5 == "update" { in_table = 1 }
+      NF == 0 { in_table = 0 }
+      in_table && length($2) == 40 && $2 ~ /^[[:xdigit:]]+$/ && $3 == "git" && $4 == "error:" && ($NF == "No" || $NF == "Yes") { failed = 1 }
+      END { exit failed }
+    '
+  )
 }
 
 # Upgrade Go binaries installed from a published module. Go has no global-install

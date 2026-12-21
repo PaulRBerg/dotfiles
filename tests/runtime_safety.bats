@@ -337,3 +337,63 @@ EOF
   [[ "$status" -eq 0 ]]
   [[ "$output" == 0 ]]
 }
+
+# Stub both commands so a regression cannot launch a real Cargo update.
+stub_cargo_updater() {
+  write_executable "$BATS_TEST_TMPDIR/bin/cargo" \
+    '#!/bin/bash' \
+    'printf "args: %s\n" "$*"' \
+    'printf "%s\n" "$CARGO_TEST_OUTPUT"' \
+    'printf "diagnostic\n" >&2' \
+    'exit "$CARGO_TEST_RESULT"'
+  write_executable "$BATS_TEST_TMPDIR/bin/cargo-install-update" '#!/bin/bash' 'exit 1'
+}
+
+run_cargo_updater() {
+  local shell="$1" fixture="$2" result="$3"
+  run --separate-stderr env PATH="$BATS_TEST_TMPDIR/bin:$PATH" CARGO_TEST_OUTPUT="$fixture" CARGO_TEST_RESULT="$result" \
+    "$shell" -c '
+      source "$1"
+      set +o pipefail
+      before=$(set -o)
+      result=0
+      upgrade_cargo_globals --git --list || result=$?
+      [[ $(set -o) == "$before" ]] || exit 99
+      exit "$result"
+    ' _ "$REPO_ROOT/dot_config/prb/functions/dev.sh"
+}
+
+@test "Cargo updater fails on Git table errors even when the command succeeds" {
+  stub_cargo_updater
+  local fixture shell
+  fixture=$'Package     Installed                                 Latest                           Needs update\nanchor-cli  bcc23b3d53cddae86db1a5aebe1d4ff758199cfc  git error: unsupported URL protocol  No\n\nNo git packages need updating.'
+  for shell in /bin/bash /bin/zsh; do
+    run_cargo_updater "$shell" "$fixture" 0
+    [[ "$status" -eq 1 ]]
+    [[ "$output" == *"$fixture"* ]]
+  done
+}
+
+@test "Cargo updater propagates failure from the command" {
+  stub_cargo_updater
+  local shell
+  for shell in /bin/bash /bin/zsh; do
+    run_cargo_updater "$shell" 'Update failed.' 7
+    [[ "$status" -eq 7 ]]
+    [[ "$output" == *'Update failed.'* ]]
+    [[ "$stderr" == diagnostic ]]
+  done
+}
+
+@test "Cargo updater preserves options and accepts successful Git rows and non-table diagnostics" {
+  stub_cargo_updater
+  local fixture shell
+  fixture=$'Package   Installed                                 Latest                                    Needs update\navm       bcc23b3d53cddae86db1a5aebe1d4ff758199cfc  bcc23b3d53cddae86db1a5aebe1d4ff758199cfc  No\n\nbuild script: git error: retrying\navm       bcc23b3d53cddae86db1a5aebe1d4ff758199cfc  git error: example  No'
+  for shell in /bin/bash /bin/zsh; do
+    run_cargo_updater "$shell" "$fixture" 0
+    [[ "$status" -eq 0 ]]
+    [[ "$output" == *'args: install-update --all --cooldown 7d --git --list'* ]]
+    [[ "$output" == *"$fixture"* ]]
+    [[ "$stderr" == diagnostic ]]
+  done
+}
