@@ -100,6 +100,7 @@ BREW_FORMULAE=(
   sfnt2woff
   sfnt2woff-zopfli
   tesseract-lang
+  whisper.cpp # whisper-cli for local speech-to-text
   woff2
 
   # Other utilities
