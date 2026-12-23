@@ -61,9 +61,8 @@ __pycache__/
 # Ruby
 /.bundle
 
-# Serena MCP (project.yml is tracked; memories/caches stay local)
-.serena/*
-!.serena/project.yml
+# Serena MCP state left by other clients
+.serena/
 
 # Temporary files
 /tmp

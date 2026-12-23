@@ -43,7 +43,7 @@ render_python_hook() {
   [[ "$status" -eq 0 ]]
 }
 
-@test "uv tool provisioning follows the shared Python pin and keeps Serena on 3.13" {
+@test "uv tool provisioning follows the shared Python pin" {
   setup_hook_home
   render_python_hook run_onchange_setup_uv_tools 3.16
   cat >"$MOCK_BIN/uv" <<'EOF'
@@ -56,9 +56,7 @@ EOF
 
   [[ "$status" -eq 0 ]]
   grep -Fxq 'python install --quiet 3.16' "$MOCK_LOG"
-  grep -Fxq 'python install --quiet 3.13' "$MOCK_LOG"
   grep -Fxq 'tool install --quiet ruff --python 3.16' "$MOCK_LOG"
-  grep -Fxq 'tool install --quiet git+https://github.com/oraios/serena@main --python 3.13' "$MOCK_LOG"
 }
 
 @test "Data Wrangler retries a failed dependency install without rebuilding its venv" {

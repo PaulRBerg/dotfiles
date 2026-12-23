@@ -71,9 +71,6 @@ export OLLAMA_HOME="${OLLAMA_HOME:-$XDG_DATA_HOME/ollama}"
 # PNPM
 export PNPM_HOME="${PNPM_HOME:-$XDG_DATA_HOME/pnpm}"
 
-# Serena
-export SERENA_HOME="${SERENA_HOME:-$XDG_CONFIG_HOME/serena}"
-
 # Less
 export LESSHISTFILE="${LESSHISTFILE:-$XDG_STATE_HOME/less/history}"
 
