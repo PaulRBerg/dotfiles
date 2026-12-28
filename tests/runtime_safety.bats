@@ -116,6 +116,19 @@ copy_symlinks_functions() {
   [[ "$status" -eq 0 ]]
 }
 
+@test "Git fetches Codex plugins over HTTPS and keeps GitHub pushes and other fetches on SSH" {
+  export GIT_CONFIG_GLOBAL="$REPO_ROOT/dot_config/git/gitconfig.tmpl" GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_COUNT=0
+  cd "$BATS_TEST_TMPDIR"
+  git init -q
+  git remote add plugins https://github.com/openai/plugins.git
+  git remote add codex https://github.com/openai/codex.git
+
+  [[ "$(git remote get-url plugins)" == https://github.com/openai/plugins.git ]]
+  [[ "$(git remote get-url --push plugins)" == git@github.com:openai/plugins.git ]]
+  [[ "$(git remote get-url codex)" == git@github.com:openai/codex.git ]]
+  [[ "$(git remote get-url --push codex)" == git@github.com:openai/codex.git ]]
+}
+
 @test "git dm preserves main, the current branch, and unmerged branches while rb cancellation is a no-op" {
   local repo="$BATS_TEST_TMPDIR/repo"
   local aliases="$BATS_TEST_TMPDIR/aliases.config"

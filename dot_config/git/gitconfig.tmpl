@@ -368,6 +368,13 @@
     pushInsteadOf = github:
     pushInsteadOf = git://github.com/
 
+# Let Codex sync its public plugins without an SSH key at startup. Keep pushes on SSH.
+[url "https://github.com/openai/plugins.git"]
+    insteadOf = https://github.com/openai/plugins.git
+
+[url "git@github.com:openai/plugins.git"]
+    pushInsteadOf = https://github.com/openai/plugins.git
+
 [url "git://github.com/"]
     insteadOf = github:
 
