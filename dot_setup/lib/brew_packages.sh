@@ -129,4 +129,7 @@ BREW_CASKS=(
   # Quick Look extensions
   qlmarkdown
   syntax-highlight
+
+  # Reading
+  calibre # ePUB library server and tools for ~/projects/epubs
 )
