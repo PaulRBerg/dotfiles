@@ -78,9 +78,8 @@ macOS only.
    - Install [RocketSim](https://apps.apple.com/app/id1504940162) from the Mac App Store for iOS Simulator testing.
    - Clone agent configs with `git clone git@github.com:PaulRBerg/dot-claude.git ~/.claude` and
      `git clone git@github.com:PaulRBerg/dot-agents.git ~/.agents`. Run `just install-catalog && just install-external`
-     in `~/.agents` to install shared skills. Clone `git@github.com:PaulRBerg/agent-skills.git` to
-     `~/projects/agent-skills`. Run `just toolkit::install-cli` there to build the `ai-*` CLIs used by the global agent
-     instructions.
+     in `~/.agents` to install shared skills. Clone `git@github.com:PaulRBerg/agent-skills.git` to `~/skills`. Run
+     `just toolkit::install-cli` there to build the `ai-*` CLIs used by the global agent instructions.
    - Run `atuin login` to sync shell history.
    - Run `git clone git@github.com:PaulRBerg/circadian.git ~/projects/circadian` for LaunchAgents and local HTTPS. Run
      `just install && just deploy` there. Run `caddy trust` once (sudo prompt) so browsers accept Caddy's local CA.

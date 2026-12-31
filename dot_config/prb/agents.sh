@@ -41,8 +41,8 @@ alias cd_agents="cd ~/.agents"
 alias cd_claude="cd ~/.claude"
 alias cd_codex="cd ~/.codex"
 alias cd_omp="cd ~/.omp"
-alias cd_sk="cd ~/projects/agent-skills"
-alias cd_skp="cd ~/projects/agent-skills-private"
+alias cd_sk="cd ~/skills"
+alias cd_skp="cd ~/skills-private"
 alias cl="claude --dangerously-skip-permissions"
 alias edit_claude="code ~/.claude"
 alias edit_codex="code ~/.codex"
@@ -147,7 +147,7 @@ function ccta() {
 function _require_ai_commit() {
   if ! command -v ai-commit &>/dev/null; then
     echo "❌ Error: ai-commit is required for this command" >&2
-    echo 'Install: cd ~/projects/agent-skills && just toolkit::install-cli' >&2
+    echo 'Install: cd ~/skills && just toolkit::install-cli' >&2
     return 1
   fi
 }
